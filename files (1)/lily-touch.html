@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For the most beautiful girl in the world</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #030102; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #030102; z-index: 5; transition: opacity 1.2s ease; }
+  #loader.gone { opacity: 0; pointer-events: none; }
+  #loader svg { width: min(42vmin, 220px); height: auto; overflow: visible; filter: drop-shadow(0 0 12px rgba(255, 40, 110, .85)); }
+  #loader path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.8s ease forwards; }
+  #loader .core { transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes pulse { 50% { transform: scale(1.6); opacity: .6; } }
+
+  h1 {
+    position: fixed; top: 6vh; left: 0; right: 0; margin: 0; padding: 0 6vw; text-align: center; pointer-events: none;
+    font: italic 500 clamp(2.2rem, 4.8vw, 4rem) / 1.12 "Cormorant Garamond", Georgia, serif; color: #fff;
+    animation: glow 3.4s ease-in-out infinite alternate;
+  }
+  h1 span {
+    display: inline-block; white-space: pre; opacity: 0; transform: translateY(16px); filter: blur(8px);
+    animation: letter 1.3s cubic-bezier(.2, .7, .2, 1) forwards;
+  }
+  @keyframes letter { to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes glow {
+    from { text-shadow: 0 0 10px #ff78aa, 0 0 30px #ff3c82, 0 0 64px rgba(255, 40, 110, .5); }
+    to   { text-shadow: 0 0 18px #ff9cc4, 0 0 46px #ff2a78, 0 0 90px rgba(255, 40, 110, .7); }
+  }
+  .hint {
+    position: fixed; left: 0; right: 0; bottom: 1.8rem; margin: 0; text-align: center; pointer-events: none;
+    font: italic 400 1.05rem "Cormorant Garamond", Georgia, serif; color: rgba(255, 235, 240, .8);
+    text-shadow: 0 1px 10px #000; animation: fade 2s ease 12s forwards;
+  }
+  @keyframes fade { to { opacity: 0; } }
+
+  /* ---------- envelope tucked into the bouquet ---------- */
+  #env {
+    position: fixed; width: 200px; height: 130px; margin: -65px 0 0 -100px; z-index: 4; cursor: pointer;
+    transform: scale(var(--s, 1)); opacity: 0; outline: none;
+    animation: envIn 1.4s ease 3.4s forwards; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .65));
+  }
+  @keyframes envIn { to { opacity: 1; } }
+  #env .wrap { position: absolute; inset: 0; transform: rotate(-7deg); animation: bob 4.5s ease-in-out 4.8s infinite; }
+  #env:focus-visible .wrap { outline: 2px solid #ffd0e0; outline-offset: 6px; }
+  @keyframes bob { 50% { transform: rotate(-6deg) translateY(-6px); } }
+  #env .back, #env .front, #env .flap { position: absolute; left: 0; right: 0; }
+  #env .back { inset: 0; border-radius: 10px; background: linear-gradient(#b8265f, #7e0f3a); }
+  #env .paper {
+    position: absolute; left: 14px; right: 14px; top: 14px; height: 104px; border-radius: 4px; z-index: 2;
+    background: linear-gradient(#fffaf4, #f3e2cf); box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+    transition: transform 1.1s cubic-bezier(.2, .7, .2, 1) .5s;
+  }
+  #env .front {
+    inset: 0; z-index: 3; border-radius: 10px; background: linear-gradient(160deg, #ffa3c8, #e8407e);
+    clip-path: polygon(0 100%, 0 36%, 50% 62%, 100% 36%, 100% 100%);
+  }
+  #env .flap {
+    top: 0; height: 60%; z-index: 4; border-radius: 10px 10px 0 0; background: linear-gradient(#ff8ebd, #f0518c);
+    clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0;
+    transition: transform 1s ease .05s;
+  }
+  #env .seal {
+    position: absolute; left: 50%; top: 60%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+    z-index: 5; display: grid; place-items: center; color: #6b0f2e; font-size: 15px;
+    background: radial-gradient(circle at 35% 30%, #ffe27a, #d9a21a 60%, #9a6a0a); box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+    transition: opacity .4s ease;
+  }
+  #env.open .flap { transform: rotateX(180deg); z-index: 1; }
+  #env.open .paper { transform: translateY(-96px) rotate(-2deg); }
+  #env.open .seal { opacity: 0; }
+
+  /* ---------- letter ---------- */
+  #modal {
+    position: fixed; inset: 0; z-index: 6; display: grid; place-items: center;
+    background: rgba(6, 2, 4, 0); pointer-events: none; transition: background 1s ease;
+  }
+  #modal.show { background: rgba(6, 2, 4, .72); pointer-events: auto; }
+  #modal .sheet {
+    position: relative; width: min(640px, 90vw); max-height: 86vh; overflow: auto; box-sizing: border-box;
+    padding: clamp(24px, 5vw, 48px); border-radius: 14px; color: #4a1528;
+    background: linear-gradient(#fffaf4, #f7e6d3); box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+    transform: translateY(40px) scale(.92); opacity: 0;
+    transition: transform 1s cubic-bezier(.2, .7, .2, 1), opacity .8s ease;
+  }
+  #modal.show .sheet { transform: none; opacity: 1; transition-delay: .25s; }
+  #modal .close {
+    position: absolute; top: 8px; right: 14px; border: 0; background: none; cursor: pointer;
+    font: 400 1.9rem / 1 Georgia, serif; color: #b0245a;
+  }
+  #modal h2 {
+    margin: 0 0 .8em; font: italic 500 clamp(1.6rem, 3.6vw, 2.4rem) / 1.2 "Cormorant Garamond", Georgia, serif; color: #b0245a;
+  }
+  #modal p { margin: 0 0 1em; font: 400 clamp(1.05rem, 1.8vw, 1.25rem) / 1.7 "Cormorant Garamond", Georgia, serif; }
+  #modal .line { opacity: 0; transform: translateY(12px); transition: opacity .8s ease, transform .8s ease; }
+  #modal.show .line { opacity: 1; transform: none; }
+  #modal .sig { font-style: italic; text-align: right; margin-top: 1.4em; color: #b0245a; }
+</style>
+</head>
+<body>
+<div id="loader"><svg viewBox="-60 -60 120 120"><g id="lp" fill="none" stroke="#ff4d8d" stroke-width="2.2" stroke-linejoin="round"></g><circle class="core" r="5" fill="#ffd84a"/></svg></div>
+<canvas id="c" aria-label="Vibrant lilies that bend when touched"></canvas>
+<h1 id="title">For the most beautiful girl in the world.</h1>
+<p class="hint">Touch the flowers. Click the green buds. Open the letter.</p>
+
+<div id="env" role="button" tabindex="0" aria-label="Open the letter">
+  <div class="wrap">
+    <div class="back"></div>
+    <div class="paper"></div>
+    <div class="front"></div>
+    <div class="flap"></div>
+    <div class="seal">♥</div>
+  </div>
+</div>
+
+<div id="modal" aria-hidden="true">
+  <div class="sheet">
+    <button class="close" aria-label="Close">×</button>
+    <h2 class="line">For the most beautiful girl in the world.</h2>
+    <p class="line">My beautiful girl,</p>
+    <p class="line">It has been one whole year since we have been together. This year came with its share of obstacles, but I can honestly say it has been one of the most beautiful years of my life.</p>
+    <p class="line">Know that I love you, and I always will. No matter what happens, I will always be by your side.</p>
+    <p class="line sig">Always yours.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- loader: six petals draw themselves, then the page appears ----------
+  const lp = document.getElementById('lp');
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M0 0C9 -10 11 -34 0 -52C-11 -34 -9 -10 0 0Z');
+    p.setAttribute('pathLength', '1');
+    p.setAttribute('transform', `rotate(${i * 60})`);
+    p.style.animationDelay = (i * .14) + 's';
+    lp.appendChild(p);
+  }
+  setTimeout(() => document.getElementById('loader').classList.add('gone'), 2600);
+  setTimeout(() => document.getElementById('loader').remove(), 4000);
+
+  const cv = document.getElementById('c'), g = cv.getContext('2d');
+  const bgCv = document.createElement('canvas'), bg = bgCv.getContext('2d');
+  const env = document.getElementById('env'), modal = document.getElementById('modal');
+  const TAU = Math.PI * 2, PI3 = Math.PI / 3, NS = 12;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, AMP = reduce ? .3 : 1;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const easeOut = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+  const easeInOut = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const easeBack = x => { x = clamp(x, 0, 1); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const norm = v => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(q => q / m); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const LD = norm([-.4, -.55, .75]), HV = norm([-.4, -.55, 1.75]);
+
+  // Palettes: st = base, throat, body, tip. Buds start green and turn into the "to" palette.
+  const PAL = {
+    hot:   { st: ['#5a0020', '#d0004a', '#ff1464', '#ff5fa0'], spot: '#3a0012' },
+    blush: { st: ['#7a1f48', '#ff3d8f', '#ff8fc6', '#ffd3ea'], spot: '#5a0c30' },
+    deep:  { st: ['#3a0014', '#b0003f', '#ff0a5e', '#ff4a94'], spot: '#260008' },
+    peach: { st: ['#9a3200', '#ff7a1c', '#ffb347', '#ffe6a6'], spot: '#7a2400' },
+    bud:   { st: ['#2e6a12', '#86d233', '#d8ff5a', '#f7ffc0'], spot: '#2e6a12' }
+  };
+  // th = angle from the tie point, dist = stem length in units of U.
+  const SPECS = [
+    { pal: 'hot',   th: -.82, dist: .55,  size: .28, start: .5 },
+    { pal: 'blush', th: -.52, dist: .95,  size: .30, start: .8 },
+    { pal: 'hot',   th: -.22, dist: .62,  size: .33, start: .4 },
+    { pal: 'deep',  th: .08,  dist: .85,  size: .27, start: 1.0 },
+    { pal: 'hot',   th: .36,  dist: .6,   size: .32, start: .7 },
+    { pal: 'peach', th: .7,   dist: .45,  size: .26, start: 1.3 },
+    { pal: 'blush', th: -.02, dist: .5,   size: .27, start: 1.6 },
+    { pal: 'hot',   th: .82,  dist: .9,   size: .29, start: 1.1 },
+    { pal: 'hot',   th: -.1,  dist: 1.05, size: .24, start: 1.8 },
+    { pal: 'bud', to: 'hot',   th: .5,  dist: 1.15, size: .12, start: 2.2, bud: true },
+    { pal: 'bud', to: 'blush', th: -.6, dist: 1.2,  size: .11, start: 2.4, bud: true },
+    { pal: 'bud', to: 'deep',  th: .2,  dist: 1.25, size: .10, start: 2.6, bud: true }
+  ];
+  const FALL_COL = ['#ff5f8f', '#ffb3c8', '#ff2f78', '#ffd0dc'];
+
+  let W = 0, H = 0, DPR = 1, U = 1, heads = [], pollen = [], falls = [], motes = [], sparks = [];
+  const B = { x: 0, y: 0 };
+  const ptr = { x: -9999, y: -9999, vx: 0, vy: 0 };
+  let prev = null, mX = .5, mY = .5, pX = 0, pY = 0, wind = 0, gustDir = 1, gustT = 5, tRect = null;
+  let T0 = performance.now(), lastT = 0, letterOpen = false;
+
+  const glowSpr = document.createElement('canvas'); glowSpr.width = glowSpr.height = 64;
+  {
+    const x = glowSpr.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,240,235,1)'); gr.addColorStop(.3, 'rgba(255,120,170,.6)');
+    gr.addColorStop(1, 'rgba(255,60,120,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  }
+
+  const bez = (t, a, c, b) => { const u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y }; };
+  const tanAt = (t, a, c, b) => { const u = 1 - t; return { x: 2 * u * (c.x - a.x) + 2 * t * (b.x - c.x), y: 2 * u * (c.y - a.y) + 2 * t * (b.y - c.y) }; };
+  const hp = (h, t) => ({ x: h.x + h.dx + Math.sin(t * .5 + h.ph) * 1.5 * AMP, y: h.y + h.dy + Math.cos(t * .4 + h.ph) * 1.2 * AMP });
+
+  // colour blending for the bud -> lily transition
+  function lerpHex(a, b, m) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const o = [16, 8, 0].map(s => { const x = (pa >> s) & 255, y = (pb >> s) & 255; return Math.round(x + (y - x) * m); });
+    return `rgb(${o[0]},${o[1]},${o[2]})`;
+  }
+  const mixPal = (a, b, m) => ({ st: a.st.map((c, i) => lerpHex(c, b.st[i], m)), spot: lerpHex(a.spot, b.spot, m) });
+
+  // ---------- 3D flower model ----------
+  function pj(c, x, y, z) {
+    const ct = Math.cos(c.tilt), st = Math.sin(c.tilt), y1 = y * ct - z * st, z1 = y * st + z * ct;
+    const cn = Math.cos(c.turn), sn = Math.sin(c.turn), x2 = x * cn + z1 * sn, z2 = -x * sn + z1 * cn;
+    const p = 1 + z2 * .1;
+    return [c.sx + x2 * c.rr * p, c.sy + y1 * c.rr * p, z2, x2, y1, z2];
+  }
+  function P(c, pt, t, s) {
+    const e = .16 + (1 - c.open) * 1.15;
+    const hw = pt.wd * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.max(t, 1e-3), .75))), .9);
+    const r = t * pt.L, v = s * hw;
+    const x0 = r * Math.cos(e), y0 = v;
+    const z0 = r * Math.sin(e) + pt.cup * s * s * hw * (1 - c.open * .6) - pt.curl * c.open * t * t * pt.L * .9;
+    const th = pt.th + c.spin, ct = Math.cos(th), st = Math.sin(th);
+    return pj(c, x0 * ct - y0 * st, x0 * st + y0 * ct, z0);
+  }
+  function normalOf(c, pt) {
+    const a = P(c, pt, .53, 0), b = P(c, pt, .47, 0), e = P(c, pt, .5, .3), f = P(c, pt, .5, -.3);
+    const du = [a[3] - b[3], a[4] - b[4], a[5] - b[5]], dv = [e[3] - f[3], e[4] - f[4], e[5] - f[5]];
+    const n = norm([du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]]);
+    return n[2] < 0 ? n.map(q => -q) : n;
+  }
+
+  function makeHead(s) {
+    const petals = [];
+    for (let k = 0; k < 6; k++) {
+      const outer = k % 2 === 0, fib = [], spots = [];
+      for (let i = 0; i < 26; i++) fib.push({ k: Math.floor(Math.random() * (NS + 1)), sd: i % 2 ? 1 : -1, len: rnd(.5, 1.3), j: rnd(-.5, .5) });
+      for (let i = 0; i < 10; i++) spots.push({ t: rnd(.14, .86), s: rnd(-.6, .6), r: rnd(.6, 1.7) });
+      petals.push({ L: outer ? .92 : 1, wd: outer ? .22 : .28, curl: rnd(.14, .28) * (Math.random() < .5 ? -1 : 1),
+        cup: rnd(.05, .12), th: k * PI3 + rnd(-.04, .04), fib, spots });
+    }
+    return {
+      ...s, pal: PAL[s.pal], palTo: PAL[s.to || s.pal], petals, openAt: s.bud ? null : -1,
+      spin: rnd(0, TAU), turnBase: Math.sin(s.th) * .45, tilt: rnd(.05, .35), ph: rnd(0, TAU), bow: rnd(-.07, .07),
+      x: 0, y: 0, R: 0, stemLen: 0, dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0,
+      hair: Array.from({ length: 26 }, () => ({ t: rnd(.05, .98), sd: Math.random() < .5 ? -1 : 1, len: rnd(.5, 1.4) })),
+      leaves: s.bud ? [] : [{ t: .36, sd: -1, k: rnd(.8, 1) }, { t: .62, sd: 1, k: rnd(.8, 1) }]
+    };
+  }
+
+  function layout() {
+    U = Math.min(W * .5, H * .5);
+    B.x = W * .5; B.y = H * .9;
+    for (const h of heads) {
+      h.x = B.x + Math.sin(h.th) * h.dist * U;
+      h.y = B.y - Math.cos(h.th) * h.dist * U;
+      h.R = h.size * U;
+      h.stemLen = h.dist * U;
+    }
+    env.style.setProperty('--s', clamp(U / 450, .55, 1.15));
+    env.style.left = (B.x + U * .24) + 'px';
+    env.style.top = Math.min(H - 80, B.y + U * .02) + 'px';
+  }
+
+  function buildBg() {
+    bgCv.width = Math.round((W + 40) * DPR); bgCv.height = Math.round((H + 40) * DPR);
+    bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bg.clearRect(0, 0, W + 40, H + 40);
+    bg.lineWidth = .6;
+    for (const a of [.05, .09, .14]) {
+      bg.strokeStyle = `rgba(210,205,215,${a})`; bg.beginPath();
+      for (let i = 0; i < 160; i++) {
+        const x0 = rnd(-H * .5, W), len = rnd(.3, 1);
+        bg.moveTo(x0, 0); bg.lineTo(x0 + H * .45 * len, H * len);
+      }
+      bg.stroke();
+    }
+    bg.globalCompositeOperation = 'destination-in';
+    const mk = bg.createRadialGradient(W * .5, H * .55, 0, W * .5, H * .55, Math.max(W, H) * .6);
+    mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(.6, 'rgba(0,0,0,.6)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = mk; bg.fillRect(0, 0, W + 40, H + 40);
+    bg.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- stems and leaves ----------
+  function drawStem(h, t) {
+    const grow = easeOut((t - h.start + .6) / 1.8);
+    if (grow <= 0) return;
+    const p = hp(h, t);
+    const c = { x: (B.x + p.x) / 2 + h.bow * U + h.dx * .4, y: (B.y + p.y) / 2 + h.dy * .25 };
+    const pts = [];
+    for (let i = 0; i <= 28; i++) pts.push(bez(grow * i / 28, B, c, p));
+    const w0 = Math.max(2.5, U * .016), Lft = [], Rgt = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const tx = b.x - a.x, ty = b.y - a.y, m = Math.hypot(tx, ty) || 1, nx = -ty / m, ny = tx / m;
+      const w = w0 * (1 - .55 * i / (pts.length - 1)) * .5;
+      Lft.push([pts[i].x + nx * w, pts[i].y + ny * w]); Rgt.push([pts[i].x - nx * w, pts[i].y - ny * w]);
+    }
+    g.beginPath();
+    Lft.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]));
+    for (let i = Rgt.length - 1; i >= 0; i--) g.lineTo(Rgt[i][0], Rgt[i][1]);
+    g.closePath();
+    const sg = g.createLinearGradient(B.x, B.y, p.x, p.y);
+    sg.addColorStop(0, '#071f10'); sg.addColorStop(.5, '#2c7d3c'); sg.addColorStop(1, '#5fbf6a');
+    g.fillStyle = sg; g.fill();
+
+    g.beginPath();
+    for (const r of h.hair) {
+      if (r.t > grow) continue;
+      const q = bez(r.t, B, c, p), tg = tanAt(r.t, B, c, p), m = Math.hypot(tg.x, tg.y) || 1;
+      const nx = -tg.y / m * r.sd, ny = tg.x / m * r.sd, o = w0 * .5, len = U * .016 * r.len;
+      g.moveTo(q.x + nx * o, q.y + ny * o); g.lineTo(q.x + nx * (o + len), q.y + ny * (o + len));
+    }
+    g.strokeStyle = 'rgba(255,238,242,.3)'; g.lineWidth = .7; g.stroke();
+
+    for (const f of h.leaves) {
+      if (f.t > grow) continue;
+      const q = bez(f.t, B, c, p), tg = tanAt(f.t, B, c, p), len = h.stemLen * .5 * f.k, wd = len * .12;
+      g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(tg.x, -tg.y) + f.sd * .75);
+      const lg = g.createLinearGradient(0, 0, 0, -len);
+      lg.addColorStop(0, '#0f3f20'); lg.addColorStop(.6, '#2e9a4c'); lg.addColorStop(1, '#8fe6a4');
+      g.beginPath(); g.moveTo(0, 0);
+      g.bezierCurveTo(wd, -len * .3, wd * .9, -len * .8, 0, -len);
+      g.bezierCurveTo(-wd * .9, -len * .8, -wd, -len * .3, 0, 0);
+      g.fillStyle = lg; g.fill();
+      g.beginPath(); g.moveTo(0, -len * .04); g.lineTo(0, -len * .9);
+      g.strokeStyle = 'rgba(210,255,220,.3)'; g.lineWidth = .8; g.stroke();
+      g.restore();
+    }
+  }
+
+  // ---------- paper wrap and satin ribbon ----------
+  function drawWrap(t) {
+    const k = easeOut((t - .2) / 1.2);
+    if (k <= 0) return;
+    const top = B.y, bot = H + 30;
+    const bw0 = Math.max(16, U * .07) * k, bw1 = Math.max(150, W * .3) * k;
+    const sway = Math.sin(t * .9) * U * .018 * AMP;
+
+    const pg = g.createLinearGradient(B.x - bw1, 0, B.x + bw1, 0);
+    pg.addColorStop(0, '#8c6a44'); pg.addColorStop(.4, '#f3e4cc'); pg.addColorStop(.6, '#e4cda9'); pg.addColorStop(1, '#7d5c38');
+    g.beginPath();
+    g.moveTo(B.x - bw0, top); g.lineTo(B.x + bw0, top); g.lineTo(B.x + bw1, bot); g.lineTo(B.x - bw1, bot);
+    g.closePath(); g.fillStyle = pg; g.fill();
+    g.beginPath();
+    for (let i = -3; i <= 3; i++) { g.moveTo(B.x + i * bw0 * .45, top); g.lineTo(B.x + i * bw1 * .42, bot); }
+    g.strokeStyle = 'rgba(90,60,30,.14)'; g.lineWidth = 1.2; g.stroke();
+
+    const bh = U * .055 * k, bwid = bw0 * 2.4;
+    const sg = g.createLinearGradient(0, top - bh / 2, 0, top + bh / 2);
+    sg.addColorStop(0, '#ffa3c0'); sg.addColorStop(.5, '#ff3d7a'); sg.addColorStop(1, '#b02a5a');
+    g.fillStyle = sg; g.fillRect(B.x - bwid / 2, top - bh / 2, bwid, bh);
+
+    const lr = U * .11 * k;
+    for (const s of [-1, 1]) {
+      g.save();
+      g.translate(B.x + s * lr * .9, top - bh * .6);
+      g.rotate(s * .6 + Math.sin(t * .8 + s) * .03 * AMP);
+      g.beginPath(); g.ellipse(0, 0, lr, lr * .5, 0, 0, TAU);
+      const lg = g.createRadialGradient(0, 0, 0, 0, 0, lr);
+      lg.addColorStop(0, '#ffb3cc'); lg.addColorStop(1, '#e0306e');
+      g.fillStyle = lg; g.fill(); g.strokeStyle = 'rgba(120,20,60,.6)'; g.lineWidth = 1; g.stroke();
+      g.restore();
+    }
+
+    g.lineCap = 'round';
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.moveTo(B.x, top);
+      g.quadraticCurveTo(B.x + s * lr * .8 + sway * s, top + U * .14, B.x + s * lr * 1.3 + sway * 1.6, top + U * .34);
+      g.strokeStyle = '#d42f6c'; g.lineWidth = Math.max(3, U * .03) * k; g.stroke();
+    }
+    g.fillStyle = '#ff3d7a';
+    g.beginPath(); g.arc(B.x, top, Math.max(3, U * .03) * k + 1, 0, TAU); g.fill();
+  }
+
+  // ---------- lily head: 3D petals, shading, veins, spots, fuzz, stamens ----------
+  // Green buds use the same model with closed petals; clicking one opens it and colours it.
+  function drawHead(h, t) {
+    const k = easeBack((t - h.start) / 1.1);
+    if (k <= 0) return;
+    const p = hp(h, t), R = h.R * clamp(k, .02, 1.12);
+    const openK = h.bud ? (h.openAt === null ? 0 : easeInOut((t - h.openAt) / 3.4)) : easeInOut((t - h.start - .6) / 3.2);
+    const open = h.bud ? .04 + .96 * openK : openK;
+    const pal = h.bud && openK < 1 ? mixPal(h.pal, h.palTo, openK) : h.palTo;
+    const c = {
+      sx: p.x, sy: p.y, rr: R, open, spin: h.spin,
+      turn: h.turnBase + h.a + Math.sin(t * .4 + h.ph) * .05 * AMP,
+      tilt: h.tilt + Math.sin(t * .31 + h.ph) * .03 * AMP
+    };
+
+    const sx = p.x + R * .25, sy = p.y + R * .35, sg = g.createRadialGradient(sx, sy, R * .3, sx, sy, R * 1.5);
+    sg.addColorStop(0, 'rgba(0,0,0,.8)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, R * 1.5, 0, TAU); g.fill();
+    g.globalCompositeOperation = 'lighter';
+    const gl = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 1.25);
+    gl.addColorStop(0, `rgba(255,50,120,${.3 * open + .05})`); gl.addColorStop(1, 'rgba(255,50,120,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(p.x, p.y, R * 1.25, 0, TAU); g.fill();
+    g.globalCompositeOperation = 'source-over';
+
+    const petals = h.petals.map(pt => {
+      const rp = [], lp = [];
+      for (let i = 0; i <= NS; i++) { rp.push(P(c, pt, i / NS, 1)); lp.push(P(c, pt, i / NS, -1)); }
+      return { pt, rp, lp, mid: P(c, pt, .5, 0), base: P(c, pt, 0, 0), tip: P(c, pt, 1, 0), n: normalOf(c, pt) };
+    }).sort((a, b) => a.mid[2] - b.mid[2]);
+
+    const s = pal.st;
+    for (const q of petals) {
+      g.beginPath();
+      q.rp.forEach((a, i) => i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1]));
+      for (let i = NS; i >= 0; i--) g.lineTo(q.lp[i][0], q.lp[i][1]);
+      g.closePath();
+      const gr = g.createLinearGradient(q.base[0], q.base[1], q.tip[0], q.tip[1]);
+      gr.addColorStop(0, s[0]); gr.addColorStop(.4, s[1]); gr.addColorStop(.75, s[2]); gr.addColorStop(1, s[3]);
+      g.fillStyle = gr; g.fill();
+      const lam = Math.max(0, dot(q.n, LD)), spec = Math.pow(Math.max(0, dot(q.n, HV)), 22);
+      g.fillStyle = `rgba(20,0,8,${.1 + (1 - lam) * .45})`; g.fill();
+      if (spec > .01) { g.fillStyle = `rgba(255,235,245,${spec * .35})`; g.fill(); }
+
+      g.beginPath();
+      for (const sv of [0, .5, -.5]) {
+        const a = P(c, q.pt, .08, sv), b = P(c, q.pt, .9, sv * .6);
+        g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      }
+      g.strokeStyle = 'rgba(255,220,235,.18)'; g.lineWidth = Math.max(.5, R * .012); g.stroke();
+
+      g.fillStyle = pal.spot;
+      for (const sp of q.pt.spots) {
+        const a = P(c, q.pt, sp.t, sp.s);
+        g.globalAlpha = .85; g.beginPath(); g.arc(a[0], a[1], Math.max(.7, sp.r * R * .03), 0, TAU); g.fill();
+      }
+      g.globalAlpha = 1;
+
+      g.beginPath();
+      for (const f of q.pt.fib) {
+        const a = f.sd > 0 ? q.rp[f.k] : q.lp[f.k];
+        const dx = a[0] - q.mid[0], dy = a[1] - q.mid[1], m = Math.hypot(dx, dy) || 1, ln = R * .07 * f.len;
+        g.moveTo(a[0], a[1]);
+        g.lineTo(a[0] + dx / m * ln + f.j * ln * .4, a[1] + dy / m * ln - f.j * ln * .3);
+      }
+      g.strokeStyle = 'rgba(255,240,246,.55)'; g.lineWidth = Math.max(.6, R * .009); g.stroke();
+    }
+
+    if (!h.bud || openK > .02) {
+      const tg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * .45);
+      tg.addColorStop(0, `rgba(255,200,30,${.85 * open})`); tg.addColorStop(1, 'rgba(255,200,30,0)');
+      g.fillStyle = tg; g.beginPath(); g.arc(p.x, p.y, R * .45, 0, TAU); g.fill();
+
+      const f0 = pj(c, 0, 0, 0);
+      g.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const th = i * PI3 + Math.PI / 6 + h.spin, ca = Math.cos(th), sa = Math.sin(th), ln = .78 * (.2 + .8 * open);
+        const f1 = pj(c, ca * ln * .6, sa * ln * .6, .15), f2 = pj(c, ca * ln, sa * ln, .25);
+        g.strokeStyle = '#ffd84a'; g.lineWidth = Math.max(1, R * .02);
+        g.beginPath(); g.moveTo(f0[0], f0[1]); g.quadraticCurveTo(f1[0], f1[1], f2[0], f2[1]); g.stroke();
+        const ang = Math.atan2(f2[1] - f0[1], f2[0] - f0[0]);
+        g.fillStyle = '#ff8a1c';
+        g.beginPath(); g.ellipse(f2[0], f2[1], R * .045, R * .075, ang - Math.PI / 2, 0, TAU); g.fill();
+        if (open > .9 && Math.random() < .004) spawnPollen(f2[0], f2[1], 1, 8);
+      }
+      const th = -Math.PI / 2 + .25 + h.spin, pf = pj(c, Math.cos(th) * .7, Math.sin(th) * .7, .2);
+      g.strokeStyle = '#e4f7b0'; g.lineWidth = Math.max(1, R * .024);
+      g.beginPath(); g.moveTo(f0[0], f0[1]); g.quadraticCurveTo((f0[0] + pf[0]) / 2 + R * .05, (f0[1] + pf[1]) / 2, pf[0], pf[1]); g.stroke();
+      g.fillStyle = '#f4ffd0'; g.beginPath(); g.arc(pf[0], pf[1], R * .05, 0, TAU); g.fill();
+      const cg = g.createRadialGradient(f0[0], f0[1], 0, f0[0], f0[1], R * .14);
+      cg.addColorStop(0, '#fff6b0'); cg.addColorStop(1, '#8fbf30');
+      g.fillStyle = cg; g.beginPath(); g.arc(f0[0], f0[1], R * .13, 0, TAU); g.fill();
+    }
+  }
+
+  // ---------- pollen ----------
+  function spawnPollen(x, y, n, spd) {
+    for (let i = 0; i < n; i++) {
+      pollen.push({ x, y, vx: rnd(-spd, spd), vy: rnd(-spd * .5, spd * .8), age: 0, life: rnd(2.5, 5), r: rnd(.5, 1.2) });
+    }
+    if (pollen.length > 420) pollen.splice(0, pollen.length - 420);
+  }
+  function stepPollen(dt) {
+    for (const q of pollen) {
+      q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      q.vx *= Math.exp(-dt * 1.5); q.vy += 10 * dt;
+    }
+  }
+  function drawPollen() {
+    g.globalCompositeOperation = 'lighter';
+    for (let i = pollen.length - 1; i >= 0; i--) {
+      const q = pollen[i];
+      if (q.age > q.life) { pollen.splice(i, 1); continue; }
+      const k = 1 - q.age / q.life, sz = 6 + q.r * 9;
+      g.globalAlpha = k * .9;
+      g.drawImage(glowSpr, q.x - sz / 2, q.y - sz / 2, sz, sz);
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- falling petals, motes, sparkles ----------
+  function makeFall(x, y, boost) {
+    return {
+      x, y, vx: rnd(-20, 20) * U / 450, vy: rnd(26, 58) * U / 450 + boost, vr: rnd(-1.6, 1.6), rot: rnd(0, TAU),
+      r: rnd(5, 10) * U / 450 + 2, ph: rnd(0, TAU), a: rnd(.45, .85), c: pick(FALL_COL)
+    };
+  }
+  function makeMote() { return { x: rnd(0, 1), y: rnd(0, 1), z: rnd(.3, 1) }; }
+  function spawnSpark() {
+    if (!tRect) return;
+    sparks.push({ x: tRect.left + Math.random() * tRect.width, y: tRect.top + Math.random() * tRect.height,
+      age: 0, life: rnd(.9, 1.8), s: rnd(3, 7) });
+  }
+  function stepFalls(dt, t) {
+    for (const f of falls) {
+      f.x += (Math.sin(t * .9 + f.ph) * 20 * U / 450 + wind * 40 * U / 450 + ptr.vx * .04) * dt;
+      f.y += f.vy * dt; f.rot += f.vr * dt;
+      if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20;
+      if (f.y > H + 20) { f.y = -20; f.x = rnd(0, W); }
+    }
+    for (const m of motes) {
+      m.y -= (.012 + m.z * .02) * dt;
+      if (m.y < -.02) { m.y = 1.02; m.x = Math.random(); }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) { sparks[i].age += dt; if (sparks[i].age > sparks[i].life) sparks.splice(i, 1); }
+  }
+  function drawMotes() {
+    g.globalCompositeOperation = 'lighter';
+    for (const m of motes) {
+      const s = 4 + m.z * 9;
+      g.globalAlpha = .2 + .3 * m.z;
+      g.drawImage(glowSpr, m.x * W - s / 2, m.y * H - s / 2, s, s);
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  function drawFalls() {
+    for (const f of falls) {
+      g.globalAlpha = f.a; g.fillStyle = f.c;
+      g.save(); g.translate(f.x, f.y); g.rotate(f.rot); g.scale(1, .55);
+      g.beginPath(); g.ellipse(0, 0, f.r, f.r, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  function drawSparks() {
+    g.globalCompositeOperation = 'lighter';
+    for (const q of sparks) {
+      const k = Math.sin(Math.PI * q.age / q.life);
+      g.globalAlpha = k;
+      g.drawImage(glowSpr, q.x - q.s * 3, q.y - q.s * 3, q.s * 6, q.s * 6);
+      g.strokeStyle = '#fffaf5'; g.lineWidth = .8;
+      g.beginPath();
+      g.moveTo(q.x - q.s * 2.4, q.y); g.lineTo(q.x + q.s * 2.4, q.y);
+      g.moveTo(q.x, q.y - q.s * 2.4); g.lineTo(q.x, q.y + q.s * 2.4);
+      g.stroke();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- physics: springs for position and turn; wind gusts ----------
+  function physics(dt) {
+    ptr.vx *= Math.exp(-dt * 4); ptr.vy *= Math.exp(-dt * 4);
+    for (const h of heads) {
+      const cx = h.x + h.dx, cy = h.y + h.dy, d = Math.hypot(cx - ptr.x, cy - ptr.y);
+      const inf = Math.exp(-(d * d) / (h.R * h.R * 1.6));
+      if (inf > .002) {
+        h.vx += ptr.vx * inf * 2 * dt; h.vy += ptr.vy * inf * 2 * dt;
+        h.va += ptr.vx * inf * .004 * dt;
+      }
+      h.vx += (wind * 900 + (-55 * h.dx) - 6.5 * h.vx) * dt; h.dx += h.vx * dt;
+      h.vy += (-55 * h.dy - 6.5 * h.vy) * dt; h.dy += h.vy * dt;
+      h.va += (-38 * h.a - 5.5 * h.va) * dt;
+      h.a = clamp(h.a + h.va * dt, -.35, .35);
+    }
+  }
+
+  // ---------- frame ----------
+  function render(t) {
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#030102'; g.fillRect(0, 0, W, H);
+    pX += ((mX - .5) * -16 - pX) * .05; pY += ((mY - .5) * -12 - pY) * .05;
+    g.drawImage(bgCv, pX - 20, pY - 20, W + 40, H + 40);
+
+    g.globalCompositeOperation = 'lighter';
+    const gl = g.createRadialGradient(W * .5, H * .55, 0, W * .5, H * .55, Math.max(W, H) * .5);
+    gl.addColorStop(0, 'rgba(255,40,100,.2)'); gl.addColorStop(1, 'rgba(255,40,100,0)');
+    g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+
+    drawMotes();
+    drawFalls();
+    for (const h of heads) drawStem(h, t);
+    drawWrap(t);
+    for (const h of [...heads].sort((a, b) => a.y - b.y)) drawHead(h, t);
+    drawPollen();
+    drawSparks();
+
+    const vg = g.createRadialGradient(W * .5, H * .5, Math.min(W, H) * .35, W * .5, H * .5, Math.max(W, H) * .75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+
+  function frame(now) {
+    const t = (now - T0) / 1000, dt = Math.min(.033, Math.max(0, t - lastT));
+    lastT = t;
+    gustT -= dt;
+    if (gustT <= 0) { gustDir = Math.random() < .5 ? -1 : 1; gustT = rnd(6, 10); }
+    wind += ((gustT > 4.5 ? gustDir : 0) - wind) * Math.min(1, dt * 1.6);
+    physics(dt);
+    stepPollen(dt);
+    stepFalls(dt, t);
+    if (t > 3 && Math.random() < dt * 6) spawnSpark();
+    render(t);
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    if (!heads.length) heads = SPECS.map(makeHead);
+    layout(); buildBg();
+    if (!falls.length) {
+      falls = Array.from({ length: 36 }, () => makeFall(rnd(0, W), rnd(-H, H), 0));
+      motes = Array.from({ length: 40 }, makeMote);
+    }
+    tRect = document.getElementById('title').getBoundingClientRect();
+  }
+
+  // ---------- letter ----------
+  function openLetter() {
+    if (letterOpen) return;
+    letterOpen = true;
+    env.classList.add('open');
+    setTimeout(() => { modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false'); }, 1500);
+  }
+  function closeLetter() {
+    if (!letterOpen) return;
+    modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true');
+    setTimeout(() => { env.classList.remove('open'); letterOpen = false; }, 900);
+  }
+  env.addEventListener('click', openLetter);
+  env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLetter(); } });
+  modal.querySelector('.close').addEventListener('click', closeLetter);
+  modal.addEventListener('click', e => { if (e.target === modal) closeLetter(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeLetter(); });
+  modal.querySelectorAll('.line').forEach((el, i) => { el.style.transitionDelay = (.4 + i * .35) + 's'; });
+
+  // ---------- interaction ----------
+  cv.addEventListener('pointermove', e => {
+    if (prev) {
+      const dt = Math.max(8, e.timeStamp - prev.t);
+      ptr.vx += ((e.clientX - prev.x) / dt * 1000 - ptr.vx) * .4;
+      ptr.vy += ((e.clientY - prev.y) / dt * 1000 - ptr.vy) * .4;
+    }
+    prev = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    mX = e.clientX / W; mY = e.clientY / H;
+  });
+  cv.addEventListener('pointerleave', () => { ptr.x = -9999; ptr.y = -9999; prev = null; });
+  cv.addEventListener('pointerdown', e => {
+    // a green bud that is clicked starts to open
+    for (const h of heads) {
+      if (!h.bud || h.openAt !== null) continue;
+      const p = hp(h, lastT);
+      if (Math.hypot(p.x - e.clientX, p.y - e.clientY) < h.R * 1.3) {
+        h.openAt = lastT; h.va += 1.2;
+        spawnPollen(p.x, p.y, 16, 30);
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * TAU;
+          sparks.push({ x: p.x + Math.cos(a) * h.R, y: p.y + Math.sin(a) * h.R, age: 0, life: rnd(.8, 1.4), s: rnd(3, 6) });
+        }
+      }
+    }
+    let best = null, bestInf = 0;
+    for (const h of heads) {
+      const cx = h.x + h.dx, cy = h.y + h.dy, dx = cx - e.clientX, dy = cy - e.clientY, d = Math.hypot(dx, dy) || 1;
+      const inf = Math.exp(-(d * d) / (h.R * h.R * 1.2));
+      h.vx += dx / d * inf * 260; h.vy += dy / d * inf * 260;
+      if (inf > bestInf) { bestInf = inf; best = { x: cx, y: cy }; }
+    }
+    spawnPollen(e.clientX, e.clientY, 18, 40);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU;
+      sparks.push({ x: e.clientX + Math.cos(a) * 14, y: e.clientY + Math.sin(a) * 14, age: 0, life: rnd(.6, 1), s: rnd(3, 6) });
+    }
+    if (best && bestInf > .05) for (let i = 0; i < 2; i++) falls.push(makeFall(best.x, best.y, 30));
+  });
+
+  // ---------- title: letters, then the glow starts ----------
+  const h1 = document.getElementById('title'), text = h1.textContent;
+  h1.textContent = '';
+  [...text].forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.textContent = ch; s.style.animationDelay = (2.3 + i * .05) + 's';
+    h1.appendChild(s);
+  });
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
